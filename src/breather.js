@@ -9,10 +9,6 @@
  * @since   14-12-2023
  */
 
-// Constant values of object modes
-const ELLIPSOID = 0;
-const HYPERBOLOID = 1;
-
 // Constant values of shader modes
 const WIREFRAME = 0;
 const PHONG = 1;
@@ -31,7 +27,6 @@ var projectionMatrixLoc;
 var indexBuffer;
 
 // Global variables
-var objectMode = ELLIPSOID;
 var shaderMode = WIREFRAME;
 var isCameraMoving = false;
 
@@ -41,26 +36,18 @@ var eyeX = 0;
 var eyeY = 5;
 var eyeZ = -10;
 
-// Shader arrays for Ellipsoid
-var verticesE = [];
-var indicesE = [];
-var normalsE = [];
-var loopSizeE = 0;
+// Shader arrays for Breather
+var vertices = [];
+var indices = [];
+var normals = [];
+var loopSize = 0;
 
-// Shader arrays for Hyperboloid
-var verticesH = [];
-var indicesH = [];
-var normalsH = [];
-var loopSizeH = 0;
-
-// Radiuses of objects
-var a1 = 0.5;
-var a2 = 0.5;
-var a3 = 0.5;
-
-// Exponentials
-var e1 = 3.0;
-var e2 = 3.0;
+// Parameters
+var aa = 0;
+var u = 0;
+var v = 0;
+var du = 0;
+var dv = 0;
 
 /***************************************************
    Init function of window
@@ -105,8 +92,7 @@ window.onload = function init() {
   modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
   projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 
-  generateEllipsoid();
-  generateHyperboloid();
+  generateBreather();
   camera();
   radios();
   sliders();
@@ -145,10 +131,10 @@ function render() {
   requestAnimFrame(render);
 }
 
-function generateEllipsoid() {
-  generateEllipsoidVertices();
-  generateEllipsoidNormals();
-  generateEllipsoidIndices();
+function generateBreather() {
+  generateBreatherVertices();
+  generateBreatherNormals();
+  generateBreatherIndices();
 }
 
 function generateHyperboloid() {
@@ -158,181 +144,88 @@ function generateHyperboloid() {
 }
 
 function drawObject() {
-  if (objectMode === ELLIPSOID) {
-    processBuffers(vec4(0.0, 0.0, 0.0, 1.0), verticesE, normalsE, indicesE);
+  processBuffers(vec4(0.0, 0.0, 0.0, 1.0), vertices, normals, indices);
 
-    if (shaderMode === WIREFRAME) {
-      gl.drawElements(
-        gl.LINE_STRIP,
-        indicesE.length,
-        gl.UNSIGNED_SHORT,
-        indexBuffer
-      );
-    } else if (shaderMode === PHONG) {
-      gl.drawElements(
-        gl.TRIANGLE_STRIP,
-        indicesE.length,
-        gl.UNSIGNED_SHORT,
-        indexBuffer
-      );
-    } else {
-      gl.drawElements(
-        gl.TRIANGLE_STRIP,
-        indicesE.length,
-        gl.UNSIGNED_SHORT,
-        indexBuffer
-      );
-    }
+  if (shaderMode === WIREFRAME) {
+    gl.drawElements(
+      gl.LINE_STRIP,
+      indices.length,
+      gl.UNSIGNED_SHORT,
+      indexBuffer
+    );
+  } else if (shaderMode === PHONG) {
+    gl.drawElements(
+      gl.TRIANGLE_STRIP,
+      indices.length,
+      gl.UNSIGNED_SHORT,
+      indexBuffer
+    );
   } else {
-    processBuffers(vec4(0.0, 0.0, 0.0, 1.0), verticesH, normalsH, indicesH);
-
-    if (shaderMode === WIREFRAME) {
-      gl.drawElements(
-        gl.LINE_STRIP,
-        indicesH.length,
-        gl.UNSIGNED_SHORT,
-        indexBuffer
-      );
-    } else if (shaderMode === PHONG) {
-      gl.drawElements(
-        gl.TRIANGLE_STRIP,
-        indicesH.length,
-        gl.UNSIGNED_SHORT,
-        indexBuffer
-      );
-    } else {
-      gl.drawElements(
-        gl.TRIANGLE_STRIP,
-        indicesH.length,
-        gl.UNSIGNED_SHORT,
-        indexBuffer
-      );
-    }
+    gl.drawElements(
+      gl.TRIANGLE_STRIP,
+      indices.length,
+      gl.UNSIGNED_SHORT,
+      indexBuffer
+    );
   }
 }
 
 /***************************************************
-   Ellipsoid Vertex Generator
+   Breather Vertex Generator
  ****************************************************/
-function generateEllipsoidVertices() {
+function generateBreatherVertices() {
   verticesE = [];
+  let wsqr = 1 - aa * aa;
+  let w = Math.sqrt(wsqr);
+  let denom = aa * (Math.pow(w * Math.cosh(aa * u), 2) + Math.pow(aa * Math.sin(w * v), 2)); // prettier-ignore
 
-  loopSizeE = 0;
-  for (var u = -1.0; u < 1.0; u += 0.01) {
-    for (var v = -1.0; v < 1.0; v += 0.01) {
-      var x =
-        a1 *
-        Math.pow(Math.cos(u * (Math.PI / 2)), e1) *
-        Math.pow(Math.cos(v * Math.PI), e2);
-      var y =
-        a2 *
-        Math.pow(Math.cos(u * (Math.PI / 2)), e1) *
-        Math.pow(Math.sin(v * Math.PI), e2);
-      var z = a3 * Math.pow(Math.sin(u * (Math.PI / 2)), e1);
+  loopSize = 0;
+  for (var u = -0.5; u < 0.5; u += 0.01) {
+    for (var v = -0.5; v < 0.5; v += 0.01) {
+      var x = -u + (2 * wsqr * Math.cosh(aa * u) * Math.sinh(aa * u)) / denom;
+      var y = 2 * w * cosh(aa * u) * (-(w * cos(v) * cos(w * v)) - (sin(v) * sin(w * v))) / denom; // prettier-ignore
+      var z = 2 * w * cosh(aa * u) * (-(w * sin(v) * cos(w * v)) + (cos(v) * sin(w * v))) / denom; // prettier-ignore
 
       verticesE.push(vec4(x, y, z, 1));
     }
-    loopSizeE++;
+    loopSize++;
   }
 }
 
 /***************************************************
-   Ellipsoid Normal Generator
+   Breather Normal Generator
  ****************************************************/
-function generateEllipsoidNormals() {
-  normalsE = [];
+function generateBreatherNormals() {
+  normals = [];
 
-  for (var u = -1.0; u < 1.0; u += 0.01) {
-    for (var v = -1.0; v < 1.0; v += 0.01) {
+  // Calculate the cross product of the partial derivatives with respect to u and v per vertex
+  for (var u = -0.5; u < 0.5; u += 0.01) {
+    for (var v = -0.5; v < 0.5; v += 0.01) {
       var x =
-        1 /
-        (a1 *
-          Math.pow(Math.cos(u * (Math.PI / 2)), 2 - e1) *
-          Math.pow(Math.cos(v * Math.PI), 2 - e2));
+        (2 * aa * Math.cosh(aa * u) * Math.sinh(aa * u)) /
+        (1 - aa * aa * (Math.pow(Math.cosh(aa * u), 2) - Math.pow(Math.sin(w * v), 2))); // prettier-ignore
       var y =
-        1 /
-        (a2 *
-          Math.pow(Math.cos(u * (Math.PI / 2)), 2 - e1) *
-          Math.pow(Math.sin(v * Math.PI), 2 - e2));
-      var z = 1 / (a3 * Math.pow(Math.sin(u * (Math.PI / 2)), 2 - e1));
+        (2 * w * cosh(aa * u) * (-(w * cos(v) * cos(w * v)) - (sin(v) * sin(w * v)))) /
+        (1 - aa * aa * (Math.pow(Math.cosh(aa * u), 2) - Math.pow(Math.sin(w * v), 2))); // prettier-ignore
+      var z =
+        (2 * w * cosh(aa * u) * (-(w * sin(v) * cos(w * v)) + (cos(v) * sin(w * v)))) /
+        (1 - aa * aa * (Math.pow(Math.cosh(aa * u), 2) - Math.pow(Math.sin(w * v), 2))); // prettier-ignore
 
-      normalsE.push(vec4(x, y, z, 0));
+      normals.push(vec4(x, y, z, 0));
     }
   }
 }
 
 /***************************************************
-   Ellipsoid Index Generator
+   Breather Index Generator
  ****************************************************/
-function generateEllipsoidIndices() {
-  indicesE = [];
+function generateBreatherIndices() {
+  indices = [];
 
-  for (var i = 0; i < loopSizeE - 1; i++) {
-    for (var j = 0; j < loopSizeE; j++) {
-      indicesE.push(i * loopSizeE + j);
-      indicesE.push((i + 1) * loopSizeE + j);
-    }
-  }
-}
-
-/***************************************************
-   Hyperboloid Vertex Generator
- ****************************************************/
-function generateHyperboloidVertices() {
-  verticesH = [];
-
-  loopSizeH = 0;
-  for (var u = -1.0; u < 1.0; u += 0.01) {
-    for (var v = -1.0; v < 1.0; v += 0.01) {
-      var x =
-        a1 *
-        Math.pow(1 / Math.cos(u * Math.PI), e1) *
-        Math.pow(Math.cos(v * Math.PI), e2);
-      var y =
-        a2 *
-        Math.pow(1 / Math.cos(u * Math.PI), e1) *
-        Math.pow(Math.sin(v * Math.PI), e2);
-      var z = a3 * Math.pow(Math.tan(u * Math.PI), e1);
-
-      verticesH.push(vec4(x, y, z, 1));
-    }
-    loopSizeH++;
-  }
-}
-
-/***************************************************
-   Hyperboloid Normal Generator
- ****************************************************/
-function generateHyperboloidNormals() {
-  normalsH = [];
-
-  for (var u = -1.0; u < 1.0; u += 0.01) {
-    for (var v = -1.0; v < 1.0; v += 0.01) {
-      var x =
-        (1 / a1) *
-        Math.pow(1 / Math.cos(u * Math.PI), 2 - e1) *
-        Math.pow(Math.cos(v * Math.PI), 2 - e2);
-      var y =
-        (1 / a2) *
-        Math.pow(1 / Math.cos(u * Math.PI), 2 - e1) *
-        Math.pow(Math.sin(v * Math.PI), 2 - e2);
-      var z = (1 / a3) * Math.pow(Math.tan(u * Math.PI), 2 - e1);
-
-      normalsH.push(vec4(x, y, z, 0));
-    }
-  }
-}
-
-/***************************************************
-   Hyperboloid Index Generator
- ****************************************************/
-function generateHyperboloidIndices() {
-  indicesH = [];
-
-  for (var i = 0; i < loopSizeH - 1; i++) {
-    for (var j = 0; j < loopSizeH; j++) {
-      indicesH.push(i * loopSizeH + j);
-      indicesH.push((i + 1) * loopSizeH + j);
+  for (var i = 0; i < loopSize - 1; i++) {
+    for (var j = 0; j < loopSize; j++) {
+      indices.push(i * loopSize + j);
+      indices.push((i + 1) * loopSize + j);
     }
   }
 }
@@ -405,14 +298,6 @@ function camera() {
    Radio Button Listeners
  ****************************************************/
 function radios() {
-  document.getElementById("Ellipsoid").onchange = function () {
-    objectMode = ELLIPSOID;
-  };
-
-  document.getElementById("Hyperboloid").onchange = function () {
-    objectMode = HYPERBOLOID;
-  };
-
   document.getElementById("Wireframe").onchange = function () {
     shaderMode = WIREFRAME;
   };
@@ -430,44 +315,39 @@ function radios() {
    Slider Listeners
  ****************************************************/
 function sliders() {
-  document.getElementById("e1Slider").oninput = function () {
+  document.getElementById("aaSlider").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("e1Text").value = sliderValue;
-    e1 = sliderValue;
-    generateEllipsoid(e1, e2);
-    generateHyperboloid(e1, e2);
+    document.getElementById("aaText").value = sliderValue;
+    aa = sliderValue;
+    generateBreather(aa, u, v, du, dv);
   };
 
-  document.getElementById("e2Slider").oninput = function () {
+  document.getElementById("uSlider").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("e2Text").value = sliderValue;
-    e2 = sliderValue;
-    generateEllipsoid(e1, e2);
-    generateHyperboloid(e1, e2);
+    document.getElementById("uText").value = sliderValue;
+    u = sliderValue;
+    generateBreather(aa, u, v, du, dv);
   };
 
-  document.getElementById("a1Slider").oninput = function () {
+  document.getElementById("vSlider").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("a1Text").value = sliderValue;
-    a1 = sliderValue;
-    generateEllipsoid(e1, e2);
-    generateHyperboloid(e1, e2);
+    document.getElementById("vText").value = sliderValue;
+    v = sliderValue;
+    generateBreather(aa, u, v, du, dv);
   };
 
-  document.getElementById("a2Slider").oninput = function () {
+  document.getElementById("duSlider").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("a2Text").value = sliderValue;
-    a2 = sliderValue;
-    generateEllipsoid(e1, e2);
-    generateHyperboloid(e1, e2);
+    document.getElementById("duText").value = sliderValue;
+    du = sliderValue;
+    generateBreather(aa, u, v, du, dv);
   };
 
-  document.getElementById("a3Slider").oninput = function () {
+  document.getElementById("dvSlider").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("a3Text").value = sliderValue;
-    a3 = sliderValue;
-    generateEllipsoid(e1, e2);
-    generateHyperboloid(e1, e2);
+    document.getElementById("dvText").value = sliderValue;
+    dv = sliderValue;
+    generateBreather(aa, u, v, du, dv);
   };
 }
 
