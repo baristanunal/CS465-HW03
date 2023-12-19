@@ -102,79 +102,75 @@ body {
   background-color: #1a1d15;
 }
 
-#UICamera {
-  width: 400px;
-  height: 600px;
-  padding: 15px 15px 5px;
-  position: absolute;
-  text-align: center;
-  top: 440px;
-  left: 778px;
-  background-color: #d44444;
-}
-
-#UICameraHeader {
-  padding-top: 5px;
-  padding-bottom: 5px;
-  border-radius: 25px;
-  cursor: move;
-  background-color: #ffffff;
-  color: #4b4b4b;
-  font-size: 24px;
-  font-weight: 700;
-}
-
 .settingsContainer {
-  width: 100%;
   height: 100%;
+  width: 100%;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
 }
 
-.UIBox {
+.parametersContainer {
   border-radius: 5px;
-  background-color: #4b4b4b;
   width: 350px;
+  background-color: #4b4b4b;
   height: 600px;
   display: flex;
-  border: none;
   justify-content: start;
-  align-items: space-between;
+  border: none;
   flex-direction: column;
+  align-items: space-between;
 }
 
 .titledDiv,
 .titledBox {
-  border-top: 2px solid #fff;
   width: 340px;
+  border-top: 2px solid #fff;
   height: auto;
-  padding: 5px 5px 5px 5px;
   margin-top: 5px;
+  padding: 5px 5px 5px 5px;
 }
 
 .titledDiv h1,
 .titledBox h1 {
-  color: #fff;
   text-align: center;
-  margin-top: -15px;
+  color: #fff;
   line-height: 20px;
-  margin-bottom: -0.1px;
+  margin-top: -15px;
   font-size: 20px;
+  margin-bottom: -0.1px;
   font-weight: 700;
 }
 
 .titledDiv h1 span,
 .titledBox h1 span {
   background-color: #2164e2;
-  padding: 5px;
   border-radius: 15px;
+  padding: 6px;
 }
 
-.box,
-.startBox,
-.centeredColumnBox,
-.columnBox {
+.init-container:hover,
+.default-b:hover,
+.column-container:hover,
+.centered-column-container:hover,
+.button:hover {
+  background-color: #113983;
+  color: white;
+}
+
+.default-b:active,
+.init-container:active,
+.column-container:active,
+.centered-column-container:active,
+.button:active {
+  background-color: #09214b;
+  color: white;
+}
+
+.default-b,
+.init-container,
+.centered-column-container,
+.column-container {
   color: white;
   display: flex;
   align-items: stretch;
@@ -182,38 +178,20 @@ body {
   flex-direction: column;
 }
 
-.box,
-.startBox,
-.centeredColumnBox,
-.columnBox,
-.sliderValues,
+.default-b,
+.init-container,
+.centered-column-container,
+.column-container,
+.my-slider,
 .numberDiv,
-.textDiv,
+.text-container,
 .button {
   background-color: #4b4b4b;
   color: #9ea9bc;
   border: none;
 }
 
-.box:hover,
-.startBox:hover,
-.centeredColumnBox:hover,
-.columnBox:hover,
-.button:hover {
-  background-color: #113983;
-  color: white;
-}
-
-.box:active,
-.startBox:active,
-.centeredColumnBox:active,
-.columnBox:active,
-.button:active {
-  background-color: #09214b;
-  color: white;
-}
-
-.sliderValues {
+.my-slider {
   font-size: 16px;
   width: 30px;
   color: #fff;
@@ -221,7 +199,7 @@ body {
 }
 
 .numberDiv,
-.textDiv,
+.text-container,
 .button {
   font-size: 16px;
 }
