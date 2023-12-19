@@ -35,8 +35,8 @@ var projectionMatrixLoc;
 let aa = 0.5;
 let du = 0.5;
 let dv = 0.5;
-let uRange = 15;
-let vRange = 20;
+let rangeU = 15;
+let rangeV = 20;
 
 // shader arr
 var verticesE = [];
@@ -139,15 +139,15 @@ window.onload = function init() {
 
   document.getElementById("slide-u").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("uRange").value = sliderValue;
-    uRange = parseFloat(sliderValue);
+    document.getElementById("rangeU").value = sliderValue;
+    rangeU = parseFloat(sliderValue);
     generateBreatherSurface();
   };
 
   document.getElementById("slide-v").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("vRange").value = sliderValue;
-    vRange = parseFloat(sliderValue);
+    document.getElementById("rangeV").value = sliderValue;
+    rangeV = parseFloat(sliderValue);
     generateBreatherSurface();
   };
 
@@ -276,38 +276,38 @@ function drawObject() {
 }
 
 function generateBreatherVertices() {
-  console.log("vRange: ", vRange);
+  console.log("rangeV: ", rangeV);
   console.log("dv: ", dv);
   console.log("du: ", du);
-  console.log("uRange", uRange);
+  console.log("rangeU", rangeU);
   verticesE = [];
 
   loopSizeE = 0;
 
-  for (var u = -uRange; u < uRange; u += du) {
-    for (var v = -vRange; v < vRange; v += dv) {
+  for (var u = -rangeU; u < rangeU; u += du) {
+    for (var v = -rangeV; v < rangeV; v += dv) {
       var w = Math.sqrt(1 - aa * aa);
-      var denom =
+      var denominator =
         aa *
         (Math.pow(w * Math.cosh(aa * u), 2) +
           Math.pow(aa * Math.sin(w * v), 2));
       var x =
         -u +
-        (2 * Math.pow(w, 2) * Math.cosh(aa * u) * Math.sinh(aa * u)) / denom;
+        (2 * Math.pow(w, 2) * Math.cosh(aa * u) * Math.sinh(aa * u)) / denominator;
       var y =
         (2 *
           w *
           Math.cosh(aa * u) *
           (-(w * Math.cos(v) * Math.cos(w * v)) -
             Math.sin(v) * Math.sin(w * v))) /
-        denom;
+        denominator;
       var z =
         (2 *
           w *
           Math.cosh(aa * u) *
           (-(w * Math.sin(v) * Math.cos(w * v)) +
             Math.cos(v) * Math.sin(w * v))) /
-        denom;
+        denominator;
 
       verticesE.push(vec4(x, y, z, 1));
     }
