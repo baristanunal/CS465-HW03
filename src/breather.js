@@ -20,12 +20,13 @@ var eyeY = 10;
 var eyeZ = -1;
 var fov = 100;
 
+// viewing vars
 var modelViewMatrix;
 var isCameraMoving = false;
 var modelViewMatrixLoc;
 var indexBuffer;
 var projectionMatrix;
-var shaderMode = 0;
+var shaderMode = 0; // 0: Wireframe, 1: Phong, 2: Gouraud
 var projectionMatrixLoc;
 
 // breather vars
@@ -41,7 +42,7 @@ var normals = [];
 var indices = [];
 var indexRange = 0;
 
-// light -- material
+// lighting vars
 var materialAmbient = vec4(1.0, 0.0, 1.0, 1.0);
 var materialSpecular = vec4(1.0, 0.8, 0.0, 1.0);
 var materialShininess = 100.0;
@@ -51,7 +52,7 @@ var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
 var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0);
 
-// Mapping Variables
+// mapping vars
 var texture1, texture2;
 var t1, t2;
 var numVertices = 36;
@@ -97,6 +98,7 @@ function configureCubeMap() {
 */
 window.onload = function init() {
   setupCanvas(); // Helper function to initialize the canvas and WebGL context.
+
   setupShaders(); // Helper function to load shaders and initialize program.
 
   setupViewport(); // Helper function to set the viewport, background color, and enable depth testing.
@@ -105,7 +107,7 @@ window.onload = function init() {
 
   setupMatrixLocations(); // Helper function to set matrix uniform locations.
 
-  func_camera(); // Assuming this is a helper function related to camera setup.
+  func_camera(); // Helper function related to camera setup.
 
   generateBreatherSurface(); // Initial shape with default values.
 
@@ -118,8 +120,9 @@ window.onload = function init() {
   render(); // Render the scene.
 };
 
-// Helper functions
-
+/*
+  Helper functions section
+*/
 function setupCanvas() {
   canvas = document.getElementById("gl-canvas");
   gl = WebGLUtils.setupWebGL(canvas);
@@ -262,8 +265,11 @@ function setupShaderUniforms() {
   Explanation: This function renders the scene.
 */
 function render() {
+  // Clear color and depth buffers
+  console.log("Rendering: Clearing color and depth buffers");
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+  // Update projection and model-view matrices
   projectionMatrix = perspective(fov, 1, 0.02, 100);
   modelViewMatrix = lookAt(
     vec3(eyeX, eyeY, eyeZ),
@@ -271,6 +277,7 @@ function render() {
     vec3(0, 1, 0)
   );
 
+  // Set uniform matrices in the shader program
   gl.uniformMatrix4fv(
     gl.getUniformLocation(program, "modelViewMatrix"),
     false,
@@ -282,11 +289,16 @@ function render() {
     flatten(projectionMatrix)
   );
 
+  // Get matrix uniform locations (Note: This may not be necessary to do in every frame)
   modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
   projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
 
+  // Draw the object
+  console.log("Rendering: Drawing the object");
   drawObject();
 
+  // Request the next animation frame
+  console.log("Rendering: Requesting the next animation frame");
   requestAnimFrame(render);
 }
 
@@ -295,9 +307,13 @@ function render() {
   Explanation: This function draws the breather surface.
 */
 function drawObject() {
+  // Process buffers, setting up vertex attributes and indices
   processBuffers(vec4(0.0, 0.0, 0.0, 1.0), vertices, normals, indices);
 
+  // Based on the selected shader mode, draw the object with appropriate draw mode
   if (shaderMode === 0) {
+    // Draw as wireframe using LINE_STRIP
+    console.log("Drawing: Wireframe");
     gl.drawElements(
       gl.LINE_STRIP,
       indices.length,
@@ -305,6 +321,8 @@ function drawObject() {
       indexBuffer
     );
   } else if (shaderMode === 1) {
+    // Draw with Phong shading using TRIANGLE_STRIP
+    console.log("Drawing: Phong Shading");
     gl.drawElements(
       gl.TRIANGLE_STRIP,
       indices.length,
@@ -312,6 +330,8 @@ function drawObject() {
       indexBuffer
     );
   } else {
+    // Draw with Gouraud shading using TRIANGLE_STRIP
+    console.log("Drawing: Gouraud Shading");
     gl.drawElements(
       gl.TRIANGLE_STRIP,
       indices.length,
@@ -407,6 +427,11 @@ function generateBreatherNormals() {
   }
 }
 
+/*
+  Function Name: generateBreatherSurface()
+  Explanation: This function generates the breather surface 
+                by using the vertex, normal, and index generators.
+*/
 function generateBreatherSurface() {
   generateBreatherVertices();
   generateBreatherIndices();
@@ -437,41 +462,45 @@ var prevY;
 
 /*
   Function Name: processBuffers()
-  Explanation: This function processes the vertex, normal, and color buffers of the object.
+  Explanation: This function sets up buffers for color, vertices, normals, and indices.
+               It binds buffers, sets up vertex attributes, and enables them.
 */
 function processBuffers(color, vertices, normals, indices) {
+  // Create an array of colors with the specified color for each vertex
   var colors = [];
-
-  // Create color array as much as vertices length
   for (var i = 0; i < vertices.length; i++) colors.push(color);
 
-  // Load the color data into the GPU
+  // Create and bind a buffer for colors
   var cBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, cBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, flatten(colors), gl.STATIC_DRAW);
-  // Associate out vertex color variables with our color buffer
+
+  // Set up the attribute pointer for color and enable it
   var vColor = gl.getAttribLocation(program, "vColor");
   gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vColor);
 
-  // Load the vertex data into the GPU
+  // Create and bind a buffer for vertices
   var vBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, flatten(vertices), gl.STATIC_DRAW);
-  // Associate out shader variables with our data buffer
+
+  // Set up the attribute pointer for vertices and enable it
   var vPosition = gl.getAttribLocation(program, "vPosition");
   gl.vertexAttribPointer(vPosition, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vPosition);
 
-  // Load the normal vector data into the GPU
+  // Create and bind a buffer for normals
   var nBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, nBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, flatten(normals), gl.STATIC_DRAW);
-  // Associate out shader variables with our data buffer
+
+  // Set up the attribute pointer for normals and enable it
   var vNormal = gl.getAttribLocation(program, "vNormal");
   gl.vertexAttribPointer(vNormal, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vNormal);
 
+  // Create and bind a buffer for indices
   indexBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
   gl.bufferData(
@@ -479,6 +508,8 @@ function processBuffers(color, vertices, normals, indices) {
     new Uint16Array(indices),
     gl.STATIC_DRAW
   );
+
+  console.log("Buffers processed.");
 }
 
 /*
@@ -514,6 +545,58 @@ function cameraMovement(event) {
   console.log("eyeX: " + eyeX);
   console.log("eyeY: " + eyeY);
   console.log("eyeZ: " + eyeZ);
+}
+
+/*
+  Function Name: dragObject()
+  Explanation: This function enables an HTML element to be dragged.
+*/
+function dragObject(elmnt) {
+  // Initialize position variables
+  var position0 = 0,
+    position1 = 0,
+    position2 = 0,
+    position3 = 0;
+
+  // Set up the onmousedown event handler
+  elmnt.onmousedown = startDrag;
+
+  // Event handler for starting the drag operation
+  function startDrag(e) {
+    e = e || window.event;
+    e.preventDefault();
+
+    // Store initial mouse positions
+    position2 = e.clientX;
+    position3 = e.clientY;
+
+    // Set up event handlers for mousemove and mouseup
+    document.onmouseup = endDrag;
+    document.onmousemove = duringDrag;
+  }
+
+  // Event handler for dragging the element
+  function duringDrag(e) {
+    e = e || window.event;
+    e.preventDefault();
+
+    // Calculate the change in mouse position
+    position0 = position2 - e.clientX;
+    position1 = position3 - e.clientY;
+    position2 = e.clientX;
+    position3 = e.clientY;
+
+    // Update the element's position
+    elmnt.style.top = elmnt.offsetTop - position1 + "px";
+    elmnt.style.left = elmnt.offsetLeft - position0 + "px";
+  }
+
+  // Event handler for ending the drag operation
+  function endDrag() {
+    // Stop moving when the mouse button is released
+    document.onmouseup = null;
+    document.onmousemove = null;
+  }
 }
 
 /*
@@ -563,46 +646,4 @@ function func_camera() {
     wheel = event.wheelDelta / 240;
     fov = fov - wheel;
   };
-}
-
-function dragElement(elmnt) {
-  var pos1 = 0,
-    pos2 = 0,
-    pos3 = 0,
-    pos4 = 0;
-  if (document.getElementById(elmnt.id + "Header")) {
-    document.getElementById(elmnt.id + "Header").onmousedown = dragMouseDown;
-  } else {
-    elmnt.onmousedown = dragMouseDown;
-  }
-
-  function dragMouseDown(e) {
-    e = e || window.event;
-    e.preventDefault();
-
-    pos3 = e.clientX;
-    pos4 = e.clientY;
-    document.onmouseup = closeDragElement;
-
-    document.onmousemove = elementDrag;
-  }
-
-  function elementDrag(e) {
-    e = e || window.event;
-    e.preventDefault();
-
-    pos1 = pos3 - e.clientX;
-    pos2 = pos4 - e.clientY;
-    pos3 = e.clientX;
-    pos4 = e.clientY;
-
-    elmnt.style.top = elmnt.offsetTop - pos2 + "px";
-    elmnt.style.left = elmnt.offsetLeft - pos1 + "px";
-  }
-
-  function closeDragElement() {
-    // stop moving when mouse button is released:
-    document.onmouseup = null;
-    document.onmousemove = null;
-  }
 }
