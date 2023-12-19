@@ -341,16 +341,6 @@ function generateBreatherVertices() {
 function generateBreatherNormals() {
   normals = [];
 
-  // Cross product of two vectors
-  function cross(a, b) {
-    return vec4(
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-      0.0
-    );
-  }
-
   // In a loop, calculate the normal of each quad
   for (var i = 0; i < indexRange - 1; i++) {
     for (var j = 0; j < indexRange - 1; j++) {
