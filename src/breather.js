@@ -54,6 +54,46 @@ var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
 var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0);
 
+// Mapping Variables
+var texture1, texture2;
+var t1, t2;
+var numVertices = 36;
+var texSize = 64;
+var image1 = new Array();
+for (var i = 0; i < texSize; i++) image1[i] = new Array();
+for (var i = 0; i < texSize; i++)
+  for (var j = 0; j < texSize; j++) image1[i][j] = new Float32Array(4);
+for (var i = 0; i < texSize; i++)
+  for (var j = 0; j < texSize; j++) {
+    var c = ((i & 0x8) == 0) ^ ((j & 0x8) == 0);
+    image1[i][j] = [c, c, c, 1];
+  }
+
+var image2 = new Uint8Array(4 * texSize * texSize);
+for (var i = 0; i < texSize; i++)
+  for (var j = 0; j < texSize; j++)
+    for (var k = 0; k < 4; k++)
+      image2[4 * texSize * i + 4 * j + k] = 255 * image1[i][j][k];
+
+/*
+  Function name: configureCubeMap
+  Explanation: This function configures the texture map.
+*/
+function configureCubeMap() {
+  cubeMap = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, cubeMap);
+
+  gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, image2); // prettier-ignore
+  gl.texImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_X, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, image2); // prettier-ignore
+  gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Y, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, image2); // prettier-ignore
+  gl.texImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, image2); // prettier-ignore
+  gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Z, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, image2); // prettier-ignore
+  gl.texImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, 0, gl.RGBA, texSize, texSize, 0, gl.RGBA, gl.UNSIGNED_BYTE, image2); // prettier-ignore
+
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.NEAREST); // prettier-ignore
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.NEAREST); // prettier-ignore
+}
+
 window.onload = function init() {
   canvas = document.getElementById("gl-canvas"); // get the canvas.
 
@@ -67,7 +107,7 @@ window.onload = function init() {
   gl.useProgram(program);
 
   gl.viewport(0, 0, canvas.width, canvas.width);
-  gl.clearColor(0.5, 0.6, 0.7, 1.0);  // set background gray.
+  gl.clearColor(0.5, 0.6, 0.7, 1.0); // set background gray.
   gl.enable(gl.DEPTH_TEST);
 
   projectionMatrix = perspective(fov, 1, 0.02, 100);
@@ -176,8 +216,6 @@ window.onload = function init() {
     materialShininess
   );
 
-
-
   render();
 };
 
@@ -236,7 +274,6 @@ function drawObject() {
     );
   }
 }
-
 
 function generateBreatherVertices() {
   console.log("vRange: ", vRange);
@@ -330,7 +367,6 @@ var prevX;
 var prevTheta = 0;
 var prevY;
 
-
 function processBuffers(color, vertices, normals, indices) {
   var colors = [];
 
@@ -374,7 +410,6 @@ function processBuffers(color, vertices, normals, indices) {
 }
 
 function cameraMovement(event) {
-
   console.log("event.clientX: " + event.clientX);
   console.log("event.clientY: " + event.clientY);
 

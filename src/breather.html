@@ -21,7 +21,9 @@
     uniform vec4 diffuseProduct;
     uniform vec4 specularProduct;
     uniform float materialShininess;
-    uniform int shaderType;    
+    uniform int shaderType; 
+    
+    varying vec3 R;   
   
     void main() {
       gl_Position = projectionMatrix * modelViewMatrix * vPosition;
@@ -81,6 +83,9 @@
       uniform vec4 diffuseProduct;
       uniform vec4 specularProduct;
       uniform float materialShininess;
+
+      varying vec3 R;
+      uniform samplerCube texMap;
       
       void main() 
       { 
