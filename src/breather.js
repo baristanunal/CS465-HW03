@@ -9,11 +9,6 @@
  * @since   14-12-2023
  */
 
-// Constant values of shader modes
-const WIREFRAME = 0;
-const PHONG = 1;
-const GOURAUD = 2;
-
 // Program Variables
 var gl;
 var program;
@@ -42,7 +37,7 @@ var vertices = [];
 var indices = [];
 var normals = [];
 var indexRange = 0;
-var shaderMode = WIREFRAME;
+var shaderMode = 0; // 0: Wireframe, 1: Phong, 2: Gouraud
 
 // Camera Variables
 var fov = 100;
@@ -59,26 +54,27 @@ let dv = 0.5;
 let aa = 0.5;
 
 // ---------------------------------------------------
-// Init Function
+// Initialization Functions
 // ---------------------------------------------------
-window.onload = function init() {
+
+function setupWebGL() {
   canvas = document.getElementById("gl-canvas");
   gl = WebGLUtils.setupWebGL(canvas);
   if (!gl) alert("WebGL isn't available");
+}
 
-  // Load shaders and initialize attribute buffers
+function initializeShaders() {
   program = initShaders(gl, "vertex-shader", "fragment-shader");
   gl.useProgram(program);
+}
 
-  // Draggable UI Elements
-  dragElement(document.getElementById("UISettings"));
-
-  // Configure WebGL
+function configureWebGL() {
   gl.viewport(0, 0, canvas.width, canvas.width);
   gl.clearColor(0.0, 0.0, 0.0, 1.0);
   gl.enable(gl.DEPTH_TEST);
+}
 
-  // Creating projection and mv matrices
+function createProjectionAndViewMatrices() {
   projectionMatrix = perspective(fov, 1, 0.02, 100);
   modelViewMatrix = lookAt(
     vec3(eyeX, eyeY, eyeZ),
@@ -86,17 +82,45 @@ window.onload = function init() {
     vec3(0, 1, 0)
   );
 
-  // Sending matrices to shader
-  gl.uniformMatrix4fv(
-    gl.getUniformLocation(program, "modelViewMatrix"),
-    false,
-    flatten(modelViewMatrix)
-  );
-  gl.uniformMatrix4fv(
-    gl.getUniformLocation(program, "projectionMatrix"),
-    false,
-    flatten(projectionMatrix)
-  );
+  gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
+  gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+}
+
+function setupShaderOptions() {
+  setupShaderMode("Wireframe", 0);
+  setupShaderMode("Phong", 1);
+  setupShaderMode("Gouraud", 2);
+}
+
+function setupSliders() {
+  setupSlider("uSlider", "uRange", "uRange");
+  setupSlider("vSlider", "vRange", "vRange");
+  setupSlider("dUSlider", "duText", "du");
+  setupSlider("dVSlider", "dvText", "dv");
+  setupSlider("aaSlider", "aaText", "aa");
+}
+
+function setUniformsAndRender() {
+  setShaderUniforms();
+  render();
+}
+
+/*
+  Function Name: init()
+  Explanation: This function initializes the webGL variables and other martices.
+*/
+window.onload = function init() {
+  setupWebGL();
+  initializeShaders();
+
+  // Load shaders and initialize attribute buffers
+  gl.useProgram(program);
+
+  // Draggable UI Elements
+  dragElement(document.getElementById("UISettings"));
+
+  configureWebGL();
+  createProjectionAndViewMatrices();
 
   modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
   projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
@@ -104,26 +128,16 @@ window.onload = function init() {
   generateBreatherSurface();
   camera();
 
-  // Setup shader mode options
-  setupShaderMode("Wireframe", WIREFRAME);
-  setupShaderMode("Phong", PHONG);
-  setupShaderMode("Gouraud", GOURAUD);
+  setupShaderOptions();
+  setupSliders();
 
-  // Setup sliders
-  setupSlider("uSlider", "uRange", "uRange");
-  setupSlider("vSlider", "vRange", "vRange");
-  setupSlider("dUSlider", "duText", "du");
-  setupSlider("dVSlider", "dvText", "dv");
-  setupSlider("aaSlider", "aaText", "aa");
-
-  setShaderUniforms();
-
-  render();
+  setUniformsAndRender();
 };
 
-// ---------------------------------------------------
-// Render Function
-// ---------------------------------------------------
+/*
+  Function Name: render()
+  Explanation: This function renders the breather surface.
+*/
 function render() {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -153,23 +167,31 @@ function render() {
   requestAnimFrame(render);
 }
 
+/*
+  Function Name: generateBreatherSurface()
+  Explanation: This function generates the breather surface.
+*/
 function generateBreatherSurface() {
   generateBreatherVertices();
   generateBreatherIndices();
   generateBreatherNormals();
 }
 
+/*
+  Function Name: drawObject()
+  Explanation: This function draws the breather surface.
+*/
 function drawObject() {
   processBuffers(vec4(0.0, 0.0, 0.0, 1.0), vertices, normals, indices);
 
-  if (shaderMode === WIREFRAME) {
+  if (shaderMode === 0) {
     gl.drawElements(
       gl.LINE_STRIP,
       indices.length,
       gl.UNSIGNED_SHORT,
       indexBuffer
     );
-  } else if (shaderMode === PHONG) {
+  } else if (shaderMode === 1) {
     gl.drawElements(
       gl.TRIANGLE_STRIP,
       indices.length,
@@ -186,9 +208,17 @@ function drawObject() {
   }
 }
 
-// ---------------------------------------------------
-// Breather Vertex Generator
-// ---------------------------------------------------
+/*
+  Function Name: generateBreatherVertices()
+  Explanation: Breather Vertex Generator
+  wsqr := 1 - aa * aa;
+  w := sqrt(wsqr);
+  denom := aa * (sqr(w * cosh(aa * u)) + sqr(aa * sin(w * v)))
+
+  x = -u + (2 * wsqr * cosh(aa * u) * sinh(aa * u) / denom)
+  y = 2 * w * cosh(aa * u) * (-(w * cos(v) * cos(w * v)) - (sin(v) * sin(w * v))) / denom
+  z = 2 * w * cosh(aa * u) * (-(w * sin(v) * cos(w * v)) + (cos(v) * sin(w * v))) / denom
+*/
 function generateBreatherVertices() {
   vertices = [];
 
@@ -230,12 +260,17 @@ function generateBreatherVertices() {
     indexRange++;
   }
 }
+
+/*
+  Function Name: generateBreatherNormals()
+  Explanation: This function generates the normals of the breather surface.
+  Calculating normals using cross product of the partial derivatives 
+  of x, y, and z with respect to u and v.
+*/
 function generateBreatherNormals() {
   normals = [];
 
-  // Assuming vertices and loopSize are already defined
-
-  // Helper function to calculate cross product of vectors
+  // Cross product of two vectors
   function cross(a, b) {
     return vec4(
       a[1] * b[2] - a[2] * b[1],
@@ -245,33 +280,35 @@ function generateBreatherNormals() {
     );
   }
 
+  // In a loop, calculate the normal of each quad
   for (var i = 0; i < indexRange - 1; i++) {
     for (var j = 0; j < indexRange - 1; j++) {
-      // Indices of the current quad
-      var idx0 = i * indexRange + j;
-      var idx1 = idx0 + 1;
-      var idx2 = (i + 1) * indexRange + j;
-      var idx3 = idx2 + 1;
+      var index0 = i * indexRange + j;
+      var index1 = index0 + 1;
+      var index2 = (i + 1) * indexRange + j;
 
-      var v0 = vertices[idx0];
-      var v1 = vertices[idx1];
-      var v2 = vertices[idx2];
-      var v3 = vertices[idx3];
+      // Get the vertices of the quad
+      var vertex0 = vertices[index0];
+      var vertex1 = vertices[index1];
+      var vertex2 = vertices[index2];
 
-      var tangentU = subtract(v1, v0);
-      var tangentV = subtract(v2, v0);
+      // Calculate the vectors of the quad
+      var vector0 = subtract(vertex1, vertex0);
+      var vector1 = subtract(vertex2, vertex0);
 
-      var normal = normalize(cross(tangentU, tangentV));
+      // Calculate the normal vector of the quad
+      var normalVector = normalize(cross(vector0, vector1));
 
-      // Assign the same normal to each vertex of the quad
-      normals.push(normal, normal, normal, normal);
+      // Push the normal vector to the normals array
+      normals.push(normalVector, normalVector, normalVector, normalVector);
     }
   }
 }
 
-// ---------------------------------------------------
-// Breather Index Generator
-// ---------------------------------------------------
+/*
+  Function Name: generateBreatherIndices()
+  Explanation: This function generates the indices of the breather surface.
+*/
 function generateBreatherIndices() {
   indices = [];
 
@@ -371,38 +408,37 @@ function setupSlider(id, rangeId, variable) {
   };
 }
 
-/***************************************************
-  Vertex buffers with colors
-****************************************************/
+/*
+  Function Name: processBuffers()
+  Explanation: This function processes the vertex, normal, and color buffers of the object.
+*/
 function processBuffers(color, vertices, normals, indices) {
   var colors = [];
 
-  // Create color array as much as vertices length
-  for (var i = 0; i < vertices.length; i++) colors.push(color);
+  for (var i = 0; i < vertices.length; i++) {
+    colors.push(color);
+  }
 
-  // Load the color data into the GPU
   var cBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, cBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, flatten(colors), gl.STATIC_DRAW);
-  // Associate out vertex color variables with our color buffer
+
   var vColor = gl.getAttribLocation(program, "vColor");
   gl.vertexAttribPointer(vColor, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vColor);
 
-  // Load the vertex data into the GPU
   var vBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, flatten(vertices), gl.STATIC_DRAW);
-  // Associate out shader variables with our data buffer
+
   var vPosition = gl.getAttribLocation(program, "vPosition");
   gl.vertexAttribPointer(vPosition, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vPosition);
 
-  // Load the normal vector data into the GPU
   var nBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, nBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, flatten(normals), gl.STATIC_DRAW);
-  // Associate out shader variables with our data buffer
+
   var vNormal = gl.getAttribLocation(program, "vNormal");
   gl.vertexAttribPointer(vNormal, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vNormal);
@@ -416,10 +452,10 @@ function processBuffers(color, vertices, normals, indices) {
   );
 }
 
-/***************************************************
-  Camera movement function 
-  which decides object rotation
-****************************************************/
+/*
+  Function Name: cameraMovement()
+  Explanation: This function calculates the camera movement.
+*/
 function cameraMovement(event) {
   var curX = (2 * event.clientX) / canvas.width - 1;
   var curY = (2 * (canvas.height - event.clientY)) / canvas.height - 1;
@@ -440,9 +476,10 @@ function cameraMovement(event) {
   eyeZ = 11 * normalizedEye[2];
 }
 
-/***************************************************
-  Camera listeners
-****************************************************/
+/*
+  Function Name: camera()
+  Explanation: This function handles the camera movement.
+*/
 function camera() {
   canvas.onmousedown = function (event) {
     prevX = (2 * event.clientX) / canvas.width - 1;
