@@ -13,15 +13,12 @@ body {
 
 .container {
   display: block;
-  position: relative;
   padding-left: 35px;
-  margin-bottom: 12px;
+  position: relative;
   cursor: pointer;
-  font-size: 22px;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
+  margin-bottom: 12px;
   user-select: none;
+  font-size: 22px;
 }
 
 .container input {
@@ -191,6 +188,15 @@ body {
   border: none;
 }
 
+.button {
+  height: 30px;
+  width: 100px;
+  border-radius: 15px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 16px;
+}
+
 .my-slider {
   font-size: 16px;
   width: 30px;
@@ -203,13 +209,3 @@ body {
 .button {
   font-size: 16px;
 }
-
-.button {
-  height: 30px;
-  width: 100px;
-  border-radius: 15px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 16px;
-}
-
