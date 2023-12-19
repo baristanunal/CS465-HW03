@@ -14,9 +14,31 @@
   cursor: -webkit-grabbing;
   cursor: grabbing;
 }
+.canvas {
+  width: 750px;
+  height: 750px;
+  background-color: #2196f3;
+}
+
+.canvasContainer {
+  width: 750px;
+  height: 750px;
+  display: flex;  
+}
+
+.settingsContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 
 .UIBox {
-  border-radius: 25px;
+  border-radius: 5px;
+  background-color: #4b4b4b;
+  width: 350px;
+  height: 600px;
   display: flex;
   border: none;
   justify-content: start;
@@ -72,7 +94,7 @@
 }
 
 .button {
-  color: #2164e2;
+  color: #9ea9bc;
   height: 30px;
   width: 100px;
   background-color: white;
@@ -151,36 +173,25 @@
 }
 
 #UISettings {
-  width: 330px;
-  height: 400px;
-  padding: 15px 15px 5px;
+  width: 360px;
+  height: 600px;
+  padding: 30px 30px 5px;
   position: absolute;
   text-align: center;
   top: 8px;
   left: 770px;
-  background-color: #4b4b4b;
-}
-
-#UISettingsHeader {
-  padding-top: 5px;
-  padding-bottom: 5px;
-  border-radius: 25px;
-  cursor: move;
-  background-color: #ffffff;
-  color: #4b4b4b;
-  font-size: 24px;
-  font-weight: 700;
+  background-color: #1a1d15;
 }
 
 #UICamera {
-  width: 300px;
-  height: 200px;
+  width: 400px;
+  height: 600px;
   padding: 15px 15px 5px;
   position: absolute;
   text-align: center;
   top: 440px;
   left: 778px;
-  background-color: #4b4b4b;
+  background-color: #d44444;
 }
 
 #UICameraHeader {
@@ -197,6 +208,7 @@
 canvas {
   cursor: -webkit-grab;
   cursor: grab;
+  background-color: #2164e2;
 }
 
 body {

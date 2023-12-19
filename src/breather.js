@@ -16,38 +16,42 @@ const GOURAUD = 2;
 
 // WebGL
 var gl;
-var program;
 var canvas;
+var program;
 
 // Global Matrices
 var modelViewMatrix;
-var modelViewMatrixLoc;
 var projectionMatrix;
-var projectionMatrixLoc;
+var modelViewMatrixLoc;
 var indexBuffer;
+var projectionMatrixLoc;
 
 // Global variables
-var shaderMode = WIREFRAME;
 var isCameraMoving = false;
+var shaderMode = WIREFRAME;
 
 // Camera variables
-var fov = 100;
 var eyeX = 0;
 var eyeY = 10;
 var eyeZ = -1;
+var fov = 100;
 
 // Shader arrays
 var verticesE = [];
-var indicesE = [];
 var normalsE = [];
+var indicesE = [];
 var loopSizeE = 0;
 
+
 // Variables
-let uRange = 14;
-let vRange = 30;
+let aa = 0.5;
 let du = 0.5;
 let dv = 0.5;
-let aa = 0.5;
+let uRange = 15;
+let vRange = 20;
+
+
+
 
 // Define light and material properties
 var lightPosition = vec4(1.0, 1.0, 1.0, 0.0);
@@ -77,7 +81,7 @@ window.onload = function init() {
 
   // Configure WebGL
   gl.viewport(0, 0, canvas.width, canvas.width);
-  gl.clearColor(0.0, 0.0, 0.0, 1.0);
+  gl.clearColor(0.5, 0.5, 0.5, 1.0); // Set clear color to gray (RGBA values of 0.5, 0.5, 0.5, 1)
   gl.enable(gl.DEPTH_TEST);
 
   // Creating projection and mv matrices
@@ -119,10 +123,10 @@ window.onload = function init() {
 
   setShaderUniforms();
 
-  // Add sliders for light properties
-  setupSlider("lightXSlider", "lightXText", "lightPositionX");
-  setupSlider("lightYSlider", "lightYText", "lightPositionY");
-  setupSlider("lightZSlider", "lightZText", "lightPositionZ");
+  // // Add sliders for light properties
+  // setupSlider("lightXSlider", "lightXText", "lightPositionX");
+  // setupSlider("lightYSlider", "lightYText", "lightPositionY");
+  // setupSlider("lightZSlider", "lightZText", "lightPositionZ");
 
   render();
 };
@@ -358,22 +362,6 @@ function setupSlider(id, rangeId, variable) {
       case "aa":
         aa = parseFloat(sliderValue);
         break;
-      case "lightPositionX":
-        lightPosition[0] = parseFloat(sliderValue);
-        break;
-      case "lightPositionY":
-        lightPosition[1] = parseFloat(sliderValue);
-        break;
-      case "lightPositionZ":
-        lightPosition[2] = parseFloat(sliderValue);
-        break;
-    }
-    if (
-      variable === "lightPositionX" ||
-      variable === "lightPositionY" ||
-      variable === "lightPositionZ"
-    ) {
-      setShaderUniforms();
     }
     generateBreatherSurface();
   };
