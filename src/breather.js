@@ -61,75 +61,94 @@ var dv = 10; // initial dv value
 var uSlider, vSlider, aaSlider, duSlider, dvSlider;
 
 window.onload = function init() {
+  console.log("Initializing...");
+
   var canvas = document.getElementById("breatherCanvas");
+  console.log("Canvas initialized.");
   gl = WebGLUtils.setupWebGL(canvas);
   if (!gl) {
     alert("WebGL isn't available");
   }
 
+
+  console.log("Setting up canvas...");
+
   document.getElementById("gl-canvas").style.left = canvas.offsetLeft + "px";
   document.getElementById("gl-canvas").style.top = canvas.offsetTop + "px";
 
-  document.getElementById("overlay").style.left = canvas.offsetLeft + "px";
-  document.getElementById("overlay").style.top = canvas.offsetTop + "px";
+  console.log("Setting up overlay...");
+
+  // 
 
   //
   //  Configure WebGL
   //
+  console.log("Configuring WebGL...");
+
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clearColor(1.0, 1.0, 1.0, 1.0);
+  console.log("Initializing shaders...");
 
   // Load shaders and initialize attribute buffers
   var program = initShaders(gl, "vertex-shader", "fragment-shader");
+  console.log("Shaders initialized.");
   gl.useProgram(program);
 
+
+  console.log("Setting up buffers -- onload");
   // Set up buffers and attributes
   var bufferId = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, bufferId);
 
+  console.log("Setting up attributes -- onload");
   var vPosition = gl.getAttribLocation(program, "vPosition");
   gl.vertexAttribPointer(vPosition, 4, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vPosition);
 
+  console.log("Setting up normals -- onload");
   var vNormal = gl.getAttribLocation(program, "vNormal");
   gl.vertexAttribPointer(vNormal, 3, gl.FLOAT, false, 0, 0);
   gl.enableVertexAttribArray(vNormal);
 
+  console.log("Setting up sliders -- onload");
   // Set up sliders and their event listeners
   setupSliders();
-
+  console.log("Rendering...");
   render();
 };
 
 function setupSliders() {
-  uSlider = document.getElementById("slider1");
+  console.log("Setting up sliders");
+
+
+  uSlider = document.getElementById("slider0");
   uSlider.childNodes[1].addEventListener("input", function (event) {
     uRange = event.target.value;
-    render();
+    console.log(" uRange::  ", uRange);
   });
 
-  vSlider = document.getElementById("slider2");
+  vSlider = document.getElementById("slider1");
   vSlider.childNodes[1].addEventListener("input", function (event) {
     vRange = event.target.value;
-    render();
+    console.log(" vRange::  ", vRange);
   });
 
-  aaSlider = document.getElementById("slider3");
+  aaSlider = document.getElementById("slider2");
   aaSlider.childNodes[1].addEventListener("input", function (event) {
     aaValue = event.target.value / 10.0; // adjust scale if needed
-    render();
+    console.log(" aaValue::  ", aaValue);
   });
 
-  duSlider = document.getElementById("slider4");
+  duSlider = document.getElementById("slider3");
   duSlider.childNodes[1].addEventListener("input", function (event) {
     du = event.target.value;
-    render();
+    console.log(" du::  ", du);
   });
 
-  dvSlider = document.getElementById("slider5");
+  dvSlider = document.getElementById("slider4");
   dvSlider.childNodes[1].addEventListener("input", function (event) {
     dv = event.target.value;
-    render();
+    console.log(" dv::  ", dv);
   });
 }
 
@@ -193,7 +212,7 @@ function render() {
   );
 
   gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.drawArrays(gl.POINTS, 0, points.length);
+  gl.drawArrays(gl.TRIANGLE_FAN, 0, points.length);
 }
 
 function generateBreatherPoint(u, v) {
