@@ -47,11 +47,11 @@ var eyeZ = -1;
 var isCameraMoving = false;
 
 // Breather Variables
-let uRange = 14;
-let vRange = 30;
-let du = 0.5;
-let dv = 0.5;
-let aa = 0.5;
+var uRange = 14;
+var vRange = 30;
+var du = 0.5;
+var dv = 0.5;
+var aa = 0.5;
 
 // ---------------------------------------------------
 // Initialization Functions
