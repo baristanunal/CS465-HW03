@@ -9,10 +9,6 @@
  * @since   14-12-2023
  */
 
-const WIREFRAME = 0;
-const PHONG = 1;
-const GOURAUD = 2;
-
 var program;
 var canvas;
 var gl;
@@ -28,7 +24,7 @@ var isCameraMoving = false;
 var modelViewMatrixLoc;
 var indexBuffer;
 var projectionMatrix;
-var shaderMode = WIREFRAME;
+var shaderMode = 0;
 var projectionMatrixLoc;
 
 // vars
@@ -94,22 +90,116 @@ function configureCubeMap() {
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.NEAREST); // prettier-ignore
 }
 
+/*
+  Function Name: init()
+  Explanation: This function initializes the webGL variables and other martices.
+*/
 window.onload = function init() {
-  canvas = document.getElementById("gl-canvas"); // get the canvas.
+  // Set up the canvas
+  setupCanvas();
 
-  gl = WebGLUtils.setupWebGL(canvas); // set the canvas.
+  // Initialize WebGL
+  initializeWebGL();
+
+  // Load shaders and initialize buffers
+  setupShaders();
+
+  // Set up the viewport and background color
+  setViewport();
+
+  // Set up projection and model-view matrices
+  setupMatrices();
+
+  // Set up camera controls
+  setupCamera();
+
+  // Generate the initial breather surface
+  generateBreatherSurface();
+
+  // Set up sliders for user interaction
+  setupSlider(
+    "slide-u",
+    "rangeU",
+    "text-du",
+    "rangeU",
+    "generateBreatherSurface",
+    "rangeU"
+  );
+  setupSlider(
+    "slide-v",
+    "rangeV",
+    "text-dv",
+    "rangeV",
+    "generateBreatherSurface",
+    "rangeV"
+  );
+  setupSlider(
+    "slide-du",
+    "text-du",
+    null,
+    null,
+    "generateBreatherSurface",
+    "du"
+  );
+  setupSlider(
+    "slide-dv",
+    "text-dv",
+    null,
+    null,
+    "generateBreatherSurface",
+    "dv"
+  );
+  setupSlider(
+    "slide-aa",
+    "text-aa",
+    null,
+    null,
+    "generateBreatherSurface",
+    "aa"
+  );
+
+  // Set up checkboxes for shader selection
+  setupCheckbox("Wireframe", "shaderType", 0, "generateBreatherSurface");
+  setupCheckbox("Phong", "shaderType", 1, "generateBreatherSurface");
+  setupCheckbox("Gouraud", "shaderType", 2, "generateBreatherSurface");
+
+  // Set shader uniform variables
+  setShaderUniforms();
+
+  // Start rendering loop
+  render();
+};
+
+// Helper Functions with Comments
+
+function setupCanvas() {
+  // Get the canvas element
+  canvas = document.getElementById("gl-canvas");
+}
+
+function initializeWebGL() {
+  // Initialize WebGL context
+  gl = WebGLUtils.setupWebGL(canvas);
   if (!gl) {
     alert("WebGL isn't available");
   }
+}
 
-  // load sh. && init buf.
+function setupShaders() {
+  // Load shaders and use the program
   program = initShaders(gl, "vertex-shader", "fragment-shader");
   gl.useProgram(program);
+}
 
+function setViewport() {
+  // Set up the viewport and clear color
   gl.viewport(0, 0, canvas.width, canvas.width);
-  gl.clearColor(0.5, 0.6, 0.7, 1.0); // set background gray.
+  gl.clearColor(0.5, 0.6, 0.7, 1.0);
   gl.enable(gl.DEPTH_TEST);
+}
 
+function setupMatrices() {
+  // Set up projection and model-view matrices
   projectionMatrix = perspective(fov, 1, 0.02, 100);
   modelViewMatrix = lookAt(
     vec3(eyeX, eyeY, eyeZ),
@@ -117,6 +207,7 @@ window.onload = function init() {
     vec3(0, 1, 0)
   );
 
+  // Pass matrices to shaders
   gl.uniformMatrix4fv(
     gl.getUniformLocation(program, "modelViewMatrix"),
     false,
@@ -128,69 +219,52 @@ window.onload = function init() {
     flatten(projectionMatrix)
   );
 
-  // matrix locs are set
+  // Set matrix locations
   projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
   modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
+}
 
+function setupCamera() {
+  // Set up camera controls
   func_camera();
+}
 
-  //initial shape with default values.
-  generateBreatherSurface();
+function generateBreatherSurface() {
+  // Generate breather surface based on user input
+  generateBreatherVertices();
+  generateBreatherIndices();
+  generateBreatherNormals();
+}
 
-  document.getElementById("slide-u").oninput = function () {
+function setupSlider(
+  sliderId,
+  rangeId,
+  textId,
+  textValueId,
+  callback,
+  variable
+) {
+  // Set up sliders for user interaction
+  document.getElementById(sliderId).oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("rangeU").value = sliderValue;
-    rangeU = parseFloat(sliderValue);
-    generateBreatherSurface();
+    if (rangeId) document.getElementById(rangeId).value = sliderValue;
+    if (textId) document.getElementById(textId).value = sliderValue;
+    if (textValueId) window[textValueId] = parseFloat(sliderValue);
+    if (callback) window[callback]();
   };
+}
 
-  document.getElementById("slide-v").oninput = function () {
-    var sliderValue = event.srcElement.value;
-    document.getElementById("rangeV").value = sliderValue;
-    rangeV = parseFloat(sliderValue);
-    generateBreatherSurface();
+function setupCheckbox(checkboxId, uniformName, value, callback) {
+  // Set up checkboxes for shader selection
+  document.getElementById(checkboxId).onchange = function () {
+    window[uniformName] = value;
+    gl.uniform1i(gl.getUniformLocation(program, uniformName), value);
+    if (callback) window[callback]();
   };
+}
 
-  document.getElementById("slide-du").oninput = function () {
-    var sliderValue = event.srcElement.value;
-    document.getElementById("text-du").value = sliderValue;
-    du = parseFloat(sliderValue);
-    generateBreatherSurface();
-  };
-
-  document.getElementById("slide-dv").oninput = function () {
-    var sliderValue = event.srcElement.value;
-    document.getElementById("text-dv").value = sliderValue;
-    dv = parseFloat(sliderValue);
-    generateBreatherSurface();
-  };
-
-  document.getElementById("slide-aa").oninput = function () {
-    var sliderValue = event.srcElement.value;
-    document.getElementById("text-aa").value = sliderValue;
-    aa = parseFloat(sliderValue);
-    generateBreatherSurface();
-  };
-
-  document.getElementById("Wireframe").onchange = function () {
-    shaderMode = WIREFRAME;
-    gl.uniform1i(gl.getUniformLocation(program, "shaderType"), shaderMode);
-    generateBreatherSurface();
-  };
-
-  document.getElementById("Phong").onchange = function () {
-    shaderMode = PHONG;
-    gl.uniform1i(gl.getUniformLocation(program, "shaderType"), shaderMode);
-    generateBreatherSurface();
-  };
-
-  document.getElementById("Gouraud").onchange = function () {
-    shaderMode = GOURAUD;
-    gl.uniform1i(gl.getUniformLocation(program, "shaderType"), shaderMode);
-    generateBreatherSurface();
-  };
-
-  // shader uniform variables are set
+function setShaderUniforms() {
+  // Set shader uniform variables
   var ambientProduct = mult(lightAmbient, materialAmbient);
   var specularProduct = mult(lightSpecular, materialSpecular);
   var diffuseProduct = mult(lightDiffuse, materialDiffuse);
@@ -215,9 +289,7 @@ window.onload = function init() {
     gl.getUniformLocation(program, "materialShininess"),
     materialShininess
   );
-
-  render();
-};
+}
 
 function render() {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -251,14 +323,14 @@ function render() {
 function drawObject() {
   processBuffers(vec4(0.0, 0.0, 0.0, 1.0), verticesE, normalsE, indicesE);
 
-  if (shaderMode === WIREFRAME) {
+  if (shaderMode === 0) {
     gl.drawElements(
       gl.LINE_STRIP,
       indicesE.length,
       gl.UNSIGNED_SHORT,
       indexBuffer
     );
-  } else if (shaderMode === PHONG) {
+  } else if (shaderMode === 1) {
     gl.drawElements(
       gl.TRIANGLE_STRIP,
       indicesE.length,
@@ -293,7 +365,8 @@ function generateBreatherVertices() {
           Math.pow(aa * Math.sin(w * v), 2));
       var x =
         -u +
-        (2 * Math.pow(w, 2) * Math.cosh(aa * u) * Math.sinh(aa * u)) / denominator;
+        (2 * Math.pow(w, 2) * Math.cosh(aa * u) * Math.sinh(aa * u)) /
+          denominator;
       var y =
         (2 *
           w *
