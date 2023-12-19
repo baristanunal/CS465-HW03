@@ -8,188 +8,346 @@
  * @version 1.1
  * @since   14-12-2023
 -->
+
 <!DOCTYPE html>
 <html>
+  <head>
+    <script id="vertex-shader" type="x-shader/x-vertex">
+      precision mediump float;
 
-<head>
-    <style>
-        /* Add some basic styling to create columns */
-        .slider-column {
-            float: left;
-            margin: 7px;
-            border: 1px solid black;
-            padding: 7px;
-            font-size: 14px;
-        }
+      attribute vec4 vPosition;
+      attribute vec4 vColor;
+      attribute vec4 vNormal;
 
-        .slider-column .button {
-            float: left;
-            margin: 8px;
-            border: 1px solid black;
-            padding: 5px;
-        }
-
-        /* Style for the header */
-        .leg-header {
-            font-size: 16px;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-
-        /* Style for the container div */
-        .container {
-            border: 1px solid black;
-        }
-
-        /* Style for the canvas container */
-        .canvas-container {
-            width: 512px;
-            height: 512px;
-            border: 1px solid black;
-        }
-
-        .save-button {
-            margin: 20px;
-        }
-
-        hr {
-            display: block;
-            margin-top: 0.5em;
-            margin-bottom: 0.5em;
-            margin-left: auto;
-            margin-right: auto;
-            border-style: inset;
-            border-width: 1px;
-        }
-        canvas {
-            display: block; /* Make the canvas a block element */
-        }
-        #gl-canvas {
-    position: absolute;    
-    z-index: 2; /* Set a higher z-index for the canvas */
-}
-
-#overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 512px;
-    height: 512px;
-    background-image: url('ocean_2.jpeg');
-    background-size: cover;
-    z-index: 1;
-}
+      varying vec4 fColor;
+      varying vec3 N, L, E;
+      varying float fShaderType;
 
 
-    </style>
+      uniform mat4 modelViewMatrix;
+      uniform mat4 projectionMatrix;
+      uniform vec4 lightPosition;
+      uniform vec4 ambientProduct;
+      uniform vec4 diffuseProduct;
+      uniform vec4 specularProduct;
+      uniform float materialShininess;
+      uniform int shaderType;
 
-
-
-<script id="vertex-shader" type="x-shader/x-vertex">
-    attribute  vec4 vPosition;
-    attribute  vec3 vNormal;
-    varying vec4 fColor;
-    
-    uniform vec4 ambientProduct, diffuseProduct, specularProduct;
-    uniform mat4 modelViewMatrix;
-    uniform mat4 projectionMatrix;
-    uniform vec4 lightPosition;
-    uniform float shininess;
-    void main()
-    {
-        vec3 pos = -(modelViewMatrix * vPosition).xyz;
-
-        //fixed light postion
-        
-        vec3 light = lightPosition.xyz;
-        vec3 L = normalize( light - pos );
-    
-        vec3 E = normalize( -pos );
-        vec3 H = normalize( L + E );
-        
-        vec4 NN = vec4(vNormal,0);
-    
-        // Transform vertex normal into eye coordinates
-           
-        vec3 N = normalize( (modelViewMatrix*NN).xyz);
-    
-        // Compute terms in the illumination equation
-        vec4 ambient = ambientProduct;
-    
-        float Kd = max( dot(L, N), 0.0 );
-        vec4  diffuse = Kd*diffuseProduct;
-    
-        float Ks = pow( max(dot(N, H), 0.0), shininess );
-        vec4  specular = Ks * specularProduct;
-        
-        if( dot(L, N) < 0.0 ) {
-        specular = vec4(0.0, 0.0, 0.0, 1.0);
-        } 
-    
+      void main() {
         gl_Position = projectionMatrix * modelViewMatrix * vPosition;
-        fColor = ambient + diffuse +specular;
-        
-        fColor.a = 1.0;
-    }
+
+        // shader type = 0: wireframe
+        // shader type = 1: phong
+        // shader type = 2: gouraud
+        fShaderType = float(shaderType);
+
+        if (shaderType == 0) {
+          fColor = vec4(1.0, 1.0, 1.0, 1.0);
+        } else if (shaderType == 1) {
+          vec3 ecPosition = (modelViewMatrix * vPosition).xyz;
+
+          if(lightPosition.w == 0.0) L = normalize(lightPosition.xyz);
+          else L = normalize( lightPosition.xyz - ecPosition );
+
+          N = normalize( mat3(modelViewMatrix) * vNormal.xyz );
+          E = -normalize( ecPosition );
+        } else {
+          vec3 ecPosition = (modelViewMatrix * vPosition).xyz;
+          vec3 normal = normalize(mat3(modelViewMatrix) * vNormal.xyz);
+          vec3 lightVec;
+          if (lightPosition.w == 0.0) {
+            lightVec = normalize(lightPosition.xyz);
+          } else {
+            lightVec = normalize(lightPosition.xyz - ecPosition);
+          }
+          vec3 eyeVec = -normalize(ecPosition);
+          vec3 halfwayVec = normalize(lightVec + eyeVec);
+
+
+
+          float Kd = max(dot(lightVec, normal), 0.0);
+          vec4 diffuse = Kd * diffuseProduct;
+
+          float Ks = pow(max(dot(normal, halfwayVec), 0.0), materialShininess);
+          vec4 specular = Ks * specularProduct;
+
+          if (dot(lightVec, normal) < 0.0) {
+            specular = vec4(0.0, 0.0, 0.0, 1.0);
+          }
+
+          fColor = ambientProduct + diffuse + specular;
+          fColor.a = 1.0;
+        }
+      }
     </script>
 
     <script id="fragment-shader" type="x-shader/x-fragment">
-        precision mediump float;
-        varying vec4 fColor;
-        void main() {
-            gl_FragColor = fColor;
+      precision mediump float;
+
+      varying vec4 fColor;
+      varying vec3 N, L, E;
+      varying float fShaderType;
+      uniform vec4 ambientProduct;
+      uniform vec4 diffuseProduct;
+      uniform vec4 specularProduct;
+      uniform float materialShininess;
+
+      void main()
+      {
+        if (fShaderType != 1.0) {
+          gl_FragColor = fColor;
+        } else {
+          vec4 phongColor;
+
+          vec3 H = normalize( L + E );
+          vec4 ambient = ambientProduct;
+
+          float Kd = max( dot(L, N), 0.0 );
+          vec4  diffuse = Kd*diffuseProduct;
+
+          float Ks = pow( max(dot(N, H), 0.0), materialShininess );
+          vec4  specular = Ks * specularProduct;
+
+          if( dot(L, N) < 0.0 ) specular = vec4(0.0, 0.0, 0.0, 1.0);
+
+          phongColor = ambient + diffuse +specular;
+          phongColor.a = 1.0;
+
+          gl_FragColor = phongColor;
         }
+      }
     </script>
 
-    <script type="text/javascript" src="../Common/webgl-utils.js"></script>
-    <script type="text/javascript" src="../Common/InitShaders.js"></script>
-    <script type="text/javascript" src="../Common/MV.js"></script>
+    <link rel="stylesheet" type="text/css" href="styles.css" />
+    <script type="text/javascript" src="../common/webgl-utils.js"></script>
+    <script type="text/javascript" src="../common/initShaders.js"></script>
+    <script type="text/javascript" src="../common/MV.js"></script>
     <script type="text/javascript" src="breather.js"></script>
-</head>
+  </head>
 
-<body>
+  <body>
+    <canvas id="gl-canvas" width="750" height="750" name="canvas">
+      Oops ... your browser doesn't support the HTML5 canvas element
+    </canvas>
 
-    <canvas id="breatherCanvas"></canvas>
-    <script type="text/javascript" src="breather.js"></script>
-
-    <div class="canvas-container">
-
-        <div class="canvas-container">
-            <canvas id="gl-canvas" width="512" height="512">
-                Oops ... your browser doesn't support the HTML5 canvas element
-            </canvas>                       
-            </div>
+    <div id="UISettings" class="UIBox">
+      <div id="UISettingsHeader">Settings</div>
+      <div class="break15"></div>
+      <div class="startBox">
+        <div class="columnBox">
+          <label class="container"
+            >Wireframe
+            <input
+              type="radio"
+              checked="checked"
+              name="radioShader"
+              id="Wireframe"
+            />
+            <span class="checkmark"></span>
+          </label>
+          <label class="container"
+            >Phong
+            <input type="radio" name="radioShader" id="Phong" />
+            <span class="checkmark"></span>
+          </label>
+          <label class="container"
+            >Gouraud
+            <input type="radio" name="radioShader" id="Gouraud" />
+            <span class="checkmark"></span>
+          </label>
         </div>
+      </div>
+      <div class="break15"></div>
+      <div class="break5"></div>
+      <div class="columnBox">
+        <div class="box">
+          <div class="textDiv">U Range:</div>
+          <input
+            type="text"
+            id="uRange"
+            class="sliderValues"
+            value="14"
+            disabled
+          />
+          <div class="numberDiv">
+            0
+            <input
+              id="uSlider"
+              type="range"
+              min="0"
+              max="28"
+              step="1"
+              value="14"
+            />
+            28
+          </div>
+        </div>
+        <div class="break15"></div>
+        <div class="box">
+          <div class="textDiv">V range:</div>
+          <input
+            type="text"
+            id="vRange"
+            class="sliderValues"
+            value="30"
+            disabled
+          />
+          <div class="numberDiv">
+            0
+            <input
+              id="vSlider"
+              type="range"
+              min="0"
+              max="37.5"
+              step="1"
+              value="30"
+            />
+            37.5
+          </div>
+        </div>
+      </div>
+      <div class="break15"></div>
+      <div class="break5"></div>
+      <div class="columnBox">
+        <div class="box">
+          <div class="textDiv">du:</div>
+          <input
+            type="text"
+            id="duText"
+            class="sliderValues"
+            value="0.5"
+            disabled
+          />
+          <div class="numberDiv">
+            0.1
+            <input
+              id="dUSlider"
+              type="range"
+              min="0.1"
+              max="1.0"
+              step="0.1"
+              value="0.5"
+            />
+            1.0
+          </div>
+        </div>
+        <div class="break15"></div>
+        <div class="box">
+          <div class="textDiv">dv:</div>
+          <input
+            type="text"
+            id="dvText"
+            class="sliderValues"
+            value="0.5"
+            disabled
+          />
+          <div class="numberDiv">
+            0.1
+            <input
+              id="dVSlider"
+              type="range"
+              min="0.1"
+              max="1.0"
+              step="0.1"
+              value="0.5"
+            />
+            1.0
+          </div>
+        </div>
+        <div class="break15"></div>
+        <div class="box">
+          <div class="textDiv">aa:</div>
+          <input
+            type="text"
+            id="aaText"
+            class="sliderValues"
+            value="0.5"
+            disabled
+          />
+          <div class="numberDiv">
+            0.1
+            <input
+              id="aaSlider"
+              type="range"
+              min="0.1"
+              max="1.0"
+              step="0.1"
+              value="0.5"
+            />
+            1.0
+          </div>
+        </div>
+      </div>
+      <div class="columnBox">
+        <div class="box">
+          <div class="textDiv">Light X:</div>
+          <input
+            type="text"
+            id="lightXText"
+            class="sliderValues"
+            value="1.0"
+            disabled
+          />
+          <div class="numberDiv">
+            -1.0
+            <input
+              id="lightXSlider"
+              type="range"
+              min="-2.0"
+              max="2.0"
+              step="0.1"
+              value="1.0"
+            />
+            2.0
+          </div>
+        </div>
+        <div class="break15"></div>
+        <div class="box">
+          <div class="textDiv">Light Y:</div>
+          <input
+            type="text"
+            id="lightYText"
+            class="sliderValues"
+            value="1.0"
+            disabled
+          />
+          <div class="numberDiv">
+            0.0
+            <input
+              id="lightYSlider"
+              type="range"
+              min="0.0"
+              max="4.0"
+              step="0.1"
+              value="1.0"
+            />
+            4.0
+          </div>
+        </div>
+        <div class="break15"></div>
+        <div class="box">
+          <div class="textDiv">Light Z:</div>
+          <input
+            type="text"
+            id="lightZText"
+            class="sliderValues"
+            value="1.0"
+            disabled
+          />
+          <div class="numberDiv">
+            0.0
+            <input
+              id="lightZSlider"
+              type="range"
+              min="-2.0"
+              max="2.0"
+              step="0.1"
+              value="1.0"
+            />
+            2.0
+          </div>
+        </div>
+      </div>
     </div>
-
-    
-    <div class="slider-column">
-        <div class="leg-header">PARAMETERS</div>
-        <div id="slider0">            
-            x
-            <input id="slide" type="range" min="0" max="100" step="0.01" value="0" />
-            100
-        </div><br />
-        <div id="slider1">
-            Range 1
-            <input id="slide" type="range" min="0" max="100" step="0.01" value="0" />
-            100
-        </div><br />
-        <div id="slider2">           
-            Range 2
-            <input id="slide" type="range" min="0" max="100" step="0.01" value="0" />
-            100
-        </div><br />
-        <div id="slider3">
-            U RANGE
-            <input id="slide" type="range" min="0" max="100" step="0.01" value="0" />
-            100
-        </div><br />        
-        <div id="slider4">
-            V RANGE
-            <input id="slide" type="range" min="0" max="100" step="0.01" value="0" />
-            100
-        </div><br />  
-    </div>
-</body>
+  </body>
 </html>
