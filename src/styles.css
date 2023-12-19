@@ -34,20 +34,6 @@ body {
   background-color: #ccc;
 }
 
-.container input:checked ~ .checkmark {
-  background-color: #2196f3;
-}
-
-.container .checkmark:after {
-  content: "";
-  position: absolute;
-  display: none;
-}
-
-.container input:checked ~ .checkmark:after {
-  display: block;
-}
-
 .container .checkmark:after {
   top: 9px;
   left: 9px;
