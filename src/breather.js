@@ -96,21 +96,50 @@ function configureCubeMap() {
   Explanation: This function initializes the webGL variables and other martices.
 */
 window.onload = function init() {
-  canvas = document.getElementById("gl-canvas"); // get the canvas.
+  setupCanvas(); // Helper function to initialize the canvas and WebGL context.
+  setupShaders(); // Helper function to load shaders and initialize program.
 
-  gl = WebGLUtils.setupWebGL(canvas); // set the canvas.
+  setupViewport(); // Helper function to set the viewport, background color, and enable depth testing.
+
+  setupMatrices(); // Helper function to initialize projection and model-view matrices.
+
+  setupMatrixLocations(); // Helper function to set matrix uniform locations.
+
+  func_camera(); // Assuming this is a helper function related to camera setup.
+
+  generateBreatherSurface(); // Initial shape with default values.
+
+  setupSliderEvents(); // Helper function to set up events for sliders.
+
+  setupShaderModeEvents(); // Helper function to set up events for shader mode selection.
+
+  setupShaderUniforms(); // Helper function to set up shader uniform variables.
+
+  render(); // Render the scene.
+};
+
+// Helper functions
+
+function setupCanvas() {
+  canvas = document.getElementById("gl-canvas");
+  gl = WebGLUtils.setupWebGL(canvas);
   if (!gl) {
     alert("WebGL isn't available");
   }
+}
 
-  // load sh. && init buf.
+function setupShaders() {
   program = initShaders(gl, "vertex-shader", "fragment-shader");
   gl.useProgram(program);
+}
 
+function setupViewport() {
   gl.viewport(0, 0, canvas.width, canvas.width);
-  gl.clearColor(0.5, 0.6, 0.7, 1.0); // set background gray.
+  gl.clearColor(0.5, 0.6, 0.7, 1.0);
   gl.enable(gl.DEPTH_TEST);
+}
 
+function setupMatrices() {
   projectionMatrix = perspective(fov, 1, 0.02, 100);
   modelViewMatrix = lookAt(
     vec3(eyeX, eyeY, eyeZ),
@@ -128,16 +157,15 @@ window.onload = function init() {
     false,
     flatten(projectionMatrix)
   );
+}
 
-  // matrix locs are set
+function setupMatrixLocations() {
   projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
   modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
+}
 
-  func_camera();
-
-  //initial shape with default values.
-  generateBreatherSurface();
-
+function setupSliderEvents() {
+  // Event setup for U slider
   document.getElementById("slide-u").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("rangeU").value = sliderValue;
@@ -145,6 +173,7 @@ window.onload = function init() {
     generateBreatherSurface();
   };
 
+  // Event setup for V slider
   document.getElementById("slide-v").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("rangeV").value = sliderValue;
@@ -152,6 +181,7 @@ window.onload = function init() {
     generateBreatherSurface();
   };
 
+  // Event setup for du slider
   document.getElementById("slide-du").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("text-du").value = sliderValue;
@@ -159,6 +189,7 @@ window.onload = function init() {
     generateBreatherSurface();
   };
 
+  // Event setup for dv slider
   document.getElementById("slide-dv").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("text-dv").value = sliderValue;
@@ -166,36 +197,44 @@ window.onload = function init() {
     generateBreatherSurface();
   };
 
+  // Event setup for aa slider
   document.getElementById("slide-aa").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("text-aa").value = sliderValue;
     aa = parseFloat(sliderValue);
     generateBreatherSurface();
   };
+}
 
+function setupShaderModeEvents() {
+  // Event setup for Wireframe mode
   document.getElementById("Wireframe").onchange = function () {
     shaderMode = 0;
     gl.uniform1i(gl.getUniformLocation(program, "shaderType"), shaderMode);
     generateBreatherSurface();
   };
 
+  // Event setup for Phong mode
   document.getElementById("Phong").onchange = function () {
     shaderMode = 1;
     gl.uniform1i(gl.getUniformLocation(program, "shaderType"), shaderMode);
     generateBreatherSurface();
   };
 
+  // Event setup for Gouraud mode
   document.getElementById("Gouraud").onchange = function () {
     shaderMode = 2;
     gl.uniform1i(gl.getUniformLocation(program, "shaderType"), shaderMode);
     generateBreatherSurface();
   };
+}
 
-  // shader uniform variables are set
+function setupShaderUniforms() {
   var ambientProduct = mult(lightAmbient, materialAmbient);
   var specularProduct = mult(lightSpecular, materialSpecular);
   var diffuseProduct = mult(lightDiffuse, materialDiffuse);
 
+  // Set up shader uniform variables
   gl.uniform4fv(
     gl.getUniformLocation(program, "lightPosition"),
     flatten(lightPosition)
@@ -216,10 +255,12 @@ window.onload = function init() {
     gl.getUniformLocation(program, "materialShininess"),
     materialShininess
   );
+}
 
-  render();
-};
-
+/*
+  Function Name: render()
+  Explanation: This function renders the scene.
+*/
 function render() {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
