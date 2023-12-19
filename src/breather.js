@@ -14,42 +14,19 @@ const WIREFRAME = 0;
 const PHONG = 1;
 const GOURAUD = 2;
 
-// WebGL
+// Program Variables
 var gl;
 var program;
 var canvas;
 
-// Global Matrices
+// Viewing Varaibles
 var modelViewMatrix;
 var modelViewMatrixLoc;
 var projectionMatrix;
 var projectionMatrixLoc;
 var indexBuffer;
 
-// Global variables
-var shaderMode = WIREFRAME;
-var isCameraMoving = false;
-
-// Camera variables
-var fov = 100;
-var eyeX = 0;
-var eyeY = 10;
-var eyeZ = -1;
-
-// Shader arrays
-var verticesE = [];
-var indicesE = [];
-var normalsE = [];
-var loopSizeE = 0;
-
-// Variables
-let uRange = 14;
-let vRange = 30;
-let du = 0.5;
-let dv = 0.5;
-let aa = 0.5;
-
-// Define light and material properties
+// Lighting Variables
 var lightPosition = vec4(1.0, 1.0, 1.0, 0.0);
 var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0);
 var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
@@ -60,9 +37,30 @@ var materialDiffuse = vec4(1.0, 0.8, 0.0, 1.0);
 var materialSpecular = vec4(1.0, 0.8, 0.0, 1.0);
 var materialShininess = 100.0;
 
-/***************************************************
-  Init function of window
-****************************************************/
+// Shader Variables
+var vertices = [];
+var indices = [];
+var normals = [];
+var indexRange = 0;
+var shaderMode = WIREFRAME;
+
+// Camera Variables
+var fov = 100;
+var eyeX = 0;
+var eyeY = 10;
+var eyeZ = -1;
+var isCameraMoving = false;
+
+// Breather Variables
+let uRange = 14;
+let vRange = 30;
+let du = 0.5;
+let dv = 0.5;
+let aa = 0.5;
+
+// ---------------------------------------------------
+// Init Function
+// ---------------------------------------------------
 window.onload = function init() {
   canvas = document.getElementById("gl-canvas");
   gl = WebGLUtils.setupWebGL(canvas);
@@ -105,6 +103,7 @@ window.onload = function init() {
 
   generateBreatherSurface();
   camera();
+
   // Setup shader mode options
   setupShaderMode("Wireframe", WIREFRAME);
   setupShaderMode("Phong", PHONG);
@@ -119,17 +118,12 @@ window.onload = function init() {
 
   setShaderUniforms();
 
-  // Add sliders for light properties
-  setupSlider("lightXSlider", "lightXText", "lightPositionX");
-  setupSlider("lightYSlider", "lightYText", "lightPositionY");
-  setupSlider("lightZSlider", "lightZText", "lightPositionZ");
-
   render();
 };
 
-/***************************************************
-  Render Function
-****************************************************/
+// ---------------------------------------------------
+// Render Function
+// ---------------------------------------------------
 function render() {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
@@ -166,48 +160,49 @@ function generateBreatherSurface() {
 }
 
 function drawObject() {
-  processBuffers(vec4(0.0, 0.0, 0.0, 1.0), verticesE, normalsE, indicesE);
+  processBuffers(vec4(0.0, 0.0, 0.0, 1.0), vertices, normals, indices);
 
   if (shaderMode === WIREFRAME) {
     gl.drawElements(
       gl.LINE_STRIP,
-      indicesE.length,
+      indices.length,
       gl.UNSIGNED_SHORT,
       indexBuffer
     );
   } else if (shaderMode === PHONG) {
     gl.drawElements(
       gl.TRIANGLE_STRIP,
-      indicesE.length,
+      indices.length,
       gl.UNSIGNED_SHORT,
       indexBuffer
     );
   } else {
     gl.drawElements(
       gl.TRIANGLE_STRIP,
-      indicesE.length,
+      indices.length,
       gl.UNSIGNED_SHORT,
       indexBuffer
     );
   }
 }
 
-/***************************************************
-  Breather Vertex Generator
-****************************************************/
+// ---------------------------------------------------
+// Breather Vertex Generator
+// ---------------------------------------------------
 function generateBreatherVertices() {
-  verticesE = [];
+  vertices = [];
 
-  loopSizeE = 0;
+  indexRange = 0;
 
   console.log("du: ", du);
   console.log("dv: ", dv);
   console.log("uRange", uRange);
   console.log("vRange: ", vRange);
 
-  for (var u = -uRange; u < uRange; u += du) {
-    for (var v = -vRange; v < vRange; v += dv) {
-      var w = Math.sqrt(1 - aa * aa);
+  var w = Math.sqrt(1 - aa * aa);
+
+  for (var u = -uRange; u < uRange; u = u + du) {
+    for (var v = -vRange; v < vRange; v = v + dv) {
       var denom =
         aa *
         (Math.pow(w * Math.cosh(aa * u), 2) +
@@ -230,15 +225,15 @@ function generateBreatherVertices() {
             Math.cos(v) * Math.sin(w * v))) /
         denom;
 
-      verticesE.push(vec4(x, y, z, 1));
+      vertices.push(vec4(x, y, z, 1));
     }
-    loopSizeE++;
+    indexRange++;
   }
 }
 function generateBreatherNormals() {
-  normalsE = [];
+  normals = [];
 
-  // Assuming verticesE and loopSizeE are already defined
+  // Assuming vertices and loopSize are already defined
 
   // Helper function to calculate cross product of vectors
   function cross(a, b) {
@@ -250,43 +245,40 @@ function generateBreatherNormals() {
     );
   }
 
-  for (var i = 0; i < loopSizeE - 1; i++) {
-    for (var j = 0; j < loopSizeE - 1; j++) {
+  for (var i = 0; i < indexRange - 1; i++) {
+    for (var j = 0; j < indexRange - 1; j++) {
       // Indices of the current quad
-      var idx0 = i * loopSizeE + j;
+      var idx0 = i * indexRange + j;
       var idx1 = idx0 + 1;
-      var idx2 = (i + 1) * loopSizeE + j;
+      var idx2 = (i + 1) * indexRange + j;
       var idx3 = idx2 + 1;
 
-      // Vertices of the current quad
-      var v0 = verticesE[idx0];
-      var v1 = verticesE[idx1];
-      var v2 = verticesE[idx2];
-      var v3 = verticesE[idx3];
+      var v0 = vertices[idx0];
+      var v1 = vertices[idx1];
+      var v2 = vertices[idx2];
+      var v3 = vertices[idx3];
 
-      // Calculate tangent vectors with respect to u and v
       var tangentU = subtract(v1, v0);
       var tangentV = subtract(v2, v0);
 
-      // Calculate normal using cross product
       var normal = normalize(cross(tangentU, tangentV));
 
       // Assign the same normal to each vertex of the quad
-      normalsE.push(normal, normal, normal, normal);
+      normals.push(normal, normal, normal, normal);
     }
   }
 }
 
-/***************************************************
-  Breather Index Generator
-****************************************************/
+// ---------------------------------------------------
+// Breather Index Generator
+// ---------------------------------------------------
 function generateBreatherIndices() {
-  indicesE = [];
+  indices = [];
 
-  for (var i = 0; i < loopSizeE - 1; i++) {
-    for (var j = 0; j < loopSizeE; j++) {
-      indicesE.push(i * loopSizeE + j);
-      indicesE.push((i + 1) * loopSizeE + j);
+  for (var i = 0; i < indexRange - 1; i++) {
+    for (var j = 0; j < indexRange; j++) {
+      indices.push(i * indexRange + j);
+      indices.push((i + 1) * indexRange + j);
     }
   }
 }
