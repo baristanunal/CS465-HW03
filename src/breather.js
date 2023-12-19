@@ -137,37 +137,37 @@ window.onload = function init() {
   //initial shape with default values.
   generateBreatherSurface();
 
-  document.getElementById("uSlider").oninput = function () {
+  document.getElementById("slide-u").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("uRange").value = sliderValue;
     uRange = parseFloat(sliderValue);
     generateBreatherSurface();
   };
 
-  document.getElementById("vSlider").oninput = function () {
+  document.getElementById("slide-v").oninput = function () {
     var sliderValue = event.srcElement.value;
     document.getElementById("vRange").value = sliderValue;
     vRange = parseFloat(sliderValue);
     generateBreatherSurface();
   };
 
-  document.getElementById("dUSlider").oninput = function () {
+  document.getElementById("slide-du").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("duText").value = sliderValue;
+    document.getElementById("text-du").value = sliderValue;
     du = parseFloat(sliderValue);
     generateBreatherSurface();
   };
 
-  document.getElementById("dVSlider").oninput = function () {
+  document.getElementById("slide-dv").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("dvText").value = sliderValue;
+    document.getElementById("text-dv").value = sliderValue;
     dv = parseFloat(sliderValue);
     generateBreatherSurface();
   };
 
-  document.getElementById("aaSlider").oninput = function () {
+  document.getElementById("slide-aa").oninput = function () {
     var sliderValue = event.srcElement.value;
-    document.getElementById("aaText").value = sliderValue;
+    document.getElementById("text-aa").value = sliderValue;
     aa = parseFloat(sliderValue);
     generateBreatherSurface();
   };
