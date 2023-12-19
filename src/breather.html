@@ -84,9 +84,13 @@
       
       void main() 
       { 
-        if (fShaderType != 1.0) {
-          gl_FragColor = fColor;
-        } else {
+        if (fShaderType == 0.0) {
+          gl_FragColor = vec4(0.9, 0.2 , 0.3, 1.0);
+        } 
+        else if (fShaderType == 2.0){
+            gl_FragColor = fColor;
+        }
+        else {            
           vec4 phongColor;
 
           vec3 H = normalize( L + E );
@@ -120,8 +124,8 @@
     Oops ... your browser doesn't support the HTML5 canvas element
   </canvas>
 
-  <div id="UISettings" class="UIBox">
-    <div id="UISettingsHeader" style="font-size: 20px; color: #ffffff;">SURFACE PARAMETERS</div>
+  <div id="SurfaceParameters" class="UIBox">
+    <div id="ParamHeader" style="font-size: 20px; color: #ffffff;">SURFACE PARAMETERS</div>
     <hr style="width: 100px;"></hr>
 
     <div class="break15"></div>

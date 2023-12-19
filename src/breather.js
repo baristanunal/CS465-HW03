@@ -55,23 +55,21 @@ var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
 var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0);
 
 window.onload = function init() {
-  canvas = document.getElementById("gl-canvas");
-  gl = WebGLUtils.setupWebGL(canvas);
+  canvas = document.getElementById("gl-canvas"); // get the canvas.
+
+  gl = WebGLUtils.setupWebGL(canvas); // set the canvas.
   if (!gl) {
     alert("WebGL isn't available");
   }
 
-  // Load shaders and initialize attribute buffers
+  // load sh. && init buf.
   program = initShaders(gl, "vertex-shader", "fragment-shader");
   gl.useProgram(program);
-
-  dragElement(document.getElementById("UISettings"));
 
   gl.viewport(0, 0, canvas.width, canvas.width);
   gl.clearColor(0.5, 0.5, 0.5, 1.0); // Set clear color to gray (RGBA values of 0.5, 0.5, 0.5, 1)
   gl.enable(gl.DEPTH_TEST);
 
-  // Creating projection and mv matrices
   projectionMatrix = perspective(fov, 1, 0.02, 100);
   modelViewMatrix = lookAt(
     vec3(eyeX, eyeY, eyeZ),
@@ -79,7 +77,6 @@ window.onload = function init() {
     vec3(0, 1, 0)
   );
 
-  // Sending matrices to shader
   gl.uniformMatrix4fv(
     gl.getUniformLocation(program, "modelViewMatrix"),
     false,
@@ -91,11 +88,14 @@ window.onload = function init() {
     flatten(projectionMatrix)
   );
 
-  modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
+  // matrix locs are set
   projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
+  modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
 
-  generateBreatherSurface();
   func_camera();
+
+  //initial shape with default values.
+  generateBreatherSurface();
 
   document.getElementById("uSlider").oninput = function () {
     var sliderValue = event.srcElement.value;
@@ -209,8 +209,6 @@ function render() {
 
   requestAnimFrame(render);
 }
-
-
 
 function drawObject() {
   processBuffers(vec4(0.0, 0.0, 0.0, 1.0), verticesE, normalsE, indicesE);
